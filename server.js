@@ -11,7 +11,7 @@ app.get("/style.css", (req,res)=>res.sendFile(__dirname+"/style.css"));
 app.get("/client.js", (req,res)=>res.sendFile(__dirname+"/client.js"));
 
 const PORT = process.env.PORT || 3000;
-const MAX_SEATS = 6, START_STACK = 1000, SMALL_BLIND = 10, BIG_BLIND = 20;
+const MAX_SEATS = 6, START_STACK = 1000, SMALL_BLIND = 10, BIG_BLIND = 20; const rooms = new Map();
 function createAI(name) {
   return {
     id: "AI_" + crypto.randomUUID(),
@@ -267,7 +267,7 @@ function addAIPlayers(room) {
   socket.emit("errorMessage","Bàn đã đủ 6 người.");
   return;
 } 
-      p={id:socket.id,name,stack:START_STACK,bet:0,total:0,cards:[],folded:false,allIn:false,out: room.started && room.phase !== "waiting" && room.phase !== "result",,lastAction:"",connected:true,socket};
+      p={id:socket.id,name,stack:START_STACK,bet:0,total:0,cards:[],folded:false,allIn:false,out: room.started && room.phase !== "waiting" && room.phase !== "result",lastAction:"",connected:true,socket};
       room.players.push(p);
     } else {p.socket=socket;p.connected=true;}
     socket.join(code);socket.data.room=code;
