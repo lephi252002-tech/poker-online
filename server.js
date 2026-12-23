@@ -174,8 +174,8 @@ function act(room,p,action,amount=0) {
 }
 function snapshot(room,viewer) {
   return {code:room.code,phase:room.phase,board:room.board.map(c=>c.code),pot:room.pot,currentBet:room.currentBet,minRaise:room.minRaise,turn:room.players[room.turn]?.id||null,dealer:room.players[room.dealer]?.id||null,message:room.message,handNo:room.handNo,
-    players:room.players.map(p=>({id:p.id,name:p.name,stack:p.stack,bet:p.bet,folded:p.folded,allIn:p.allIn,out:p.out,lastAction:p.lastAction,cards:p.id===viewer.id?p.cards.map(c=>c.code):(room.phase==="result"&&!p.folded?p.cards.map(c=>c.code):null),connected:p.connected}))};
-}
+   players:room.players.map(p=>({id:p.id,name:p.name,stack:p.stack,bet:p.bet,folded:p.folded,allIn:p.allIn,out:p.out,lastAction:p.lastAction,cards:p.id===viewer.id?p.cards.map(c=>c.code):(room.phase==="result"&&!p.folded?p.cards.map(c=>c.code):null),connected:p.connected}))};
+} 
 function broadcast(room){room.players.forEach(p=>{if(p.socket) p.socket.emit("state",snapshot(room,p));});}
 
 io.on("connection",socket=>{
