@@ -12,7 +12,23 @@ app.get("/client.js", (req,res)=>res.sendFile(__dirname+"/client.js"));
 
 const PORT = process.env.PORT || 3000;
 const MAX_SEATS = 6, START_STACK = 1000, SMALL_BLIND = 10, BIG_BLIND = 20;
-const rooms = new Map();
+function createAI(name) {
+  return {
+    id: "AI_" + crypto.randomUUID(),
+    name,
+    stack: START_STACK,
+    bet: 0,
+    total: 0,
+    cards: [],
+    folded: false,
+    allIn: false,
+    out: false,
+    lastAction: "",
+    connected: true,
+    socket: null,
+    isAI: true
+  };
+}
 
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
