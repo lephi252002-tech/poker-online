@@ -272,9 +272,23 @@ function addAIPlayers(room) {
     } else {p.socket=socket;p.connected=true;}
     socket.join(code);socket.data.room=code;
     socket.emit("joined",{code,id:p.id});
-    room.message=`${name} đã vào bàn`;
-    if(room.players.length>=2&&!room.started){room.started=true;resetHand(room);}
-    broadcast(room);
+   room.message=`${name} đã vào bàn`;
+
+if (room.players.length >= 2 && !room.started) {
+  clearTimeout(room.autoAiTimer);
+  room.autoAiTimer = null;
+  room.started = true;
+  resetHand(room);
+} else if (room.players.length === 1 && !room.started) {
+  clearTimeout(room.autoAiTimer);
+  room.autoAiTimer = setTimeout(() => {
+    if (!room.started && room.players.filter(p => !p.isAI).length === 1) {
+      addAIPlayers(room);
+    }
+  }, 15000);
+}
+
+broadcast(room); 
   });
   socket.on("action",({action,amount})=>{const room=rooms.get(socket.data.room);if(!room)return;const p=room.players.find(x=>x.id===socket.id);if(!p)return;act(room,p,action,amount);broadcast(room);});
   socket.on("disconnect",()=>{const room=rooms.get(socket.data.room);if(!room)return;const p=room.players.find(x=>x.id===socket.id);if(p){p.connected=false;p.socket=null;if(room.phase!=="waiting"&&active(p)){p.folded=true;if(room.players[room.turn]===p)room.turn=nextIndex(room,room.turn,q=>active(q)&&!q.allIn);if(alive(room).length===1)awardUncontested(room);}broadcast(room);}});
