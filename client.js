@@ -1,4 +1,4 @@
-const socket=io("https://poker-online-65cx.onrender.com");let myId=null,state=null;
+const socket=io();let myId=null,state=null;
 const $=id=>document.getElementById(id);
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2600)}
 $("join").onclick=()=>{socket.emit("join",{name:$("name").value,code:$("room").value});};
