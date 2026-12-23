@@ -172,48 +172,184 @@ function act(room,p,action,amount=0) {
   if(bettingComplete(room)){advance(room);}
   else room.turn=nextIndex(room,room.turn,q=>active(q)&&!q.allIn&&(!q.lastAction||q.bet<room.currentBet));
 }
-function chooseAIAction(room, p) {
-  const toCall = Math.max(0, room.currentBet - p.bet);
-  const [a, b] = p.cards;
 
-  let strength = 0;
+function estimateEquity(room, p, simulations = 400) {
+  const known = [
+    ...p.cards,
+    ...room.board
+  ];
 
-  if (room.board.length >= 3) {
-    const hand = evaluate([...p.cards, ...room.board]);
-    strength = hand[0] / 8;
-  } else {
-    const high = Math.max(a.r, b.r);
-    const low = Math.min(a.r, b.r);
+  const used = new Set(
+    known.map(c => c.code)
+  );
 
-    strength = high / 14 * 0.45;
+  const remaining = deck().filter(
+    c => !used.has(c.code)
+  );
 
-    if (a.r === b.r) strength += 0.4;
-    if (a.s === b.s) strength += 0.12;
-    if (high - low <= 2) strength += 0.08;
-    if (high === 14) strength += 0.08;
+  const opponents = room.players.filter(
+  q => q !== p && active(q)
+).length;
+
+  if (opponents === 0) return 1;
+
+  let wins = 0;
+  let ties = 0;
+
+  for (let i = 0; i < simulations; i++) {
+    const pool = [...remaining];
+
+    for (let j = pool.length - 1; j > 0; j--) {
+      const k = crypto.randomInt(j + 1);
+      [pool[j], pool[k]] = [pool[k], pool[j]];
+    }
+
+    const board = [...room.board];
+
+    while (board.length < 5) {
+      board.push(pool.pop());
+    }
+
+    const myScore = evaluate([
+      ...p.cards,
+      ...board
+    ]);
+
+    let beaten = false;
+    let tied = false;
+
+    for (let j = 0; j < opponents; j++) {
+      const cards = [
+        pool.pop(),
+        pool.pop()
+      ];
+
+      const score = evaluate([
+        ...cards,
+        ...board
+      ]);
+
+      const result = compare(myScore, score);
+
+      if (result < 0) {
+        beaten = true;
+        break;
+      }
+
+      if (result === 0) tied = true;
+    }
+
+    if (!beaten) {
+      if (tied) ties++;
+      else wins++;
+    }
   }
 
+  return (wins + ties * 0.5) / simulations;
+}
+ 
+function chooseAIAction(room, p) {
+  const toCall = Math.max(0, room.currentBet - p.bet);
+  const equity = estimateEquity(room, p, 400);
   const potOdds = toCall / Math.max(1, room.pot + toCall);
-  const decision = strength + Math.random() * 0.12;
 
+  const stack = p.stack;
+  const pot = room.pot;
+
+  const position = room.players.indexOf(p);
+  const opponents = room.players.filter(
+    q => q !== p && active(q) && !q.allIn
+  );
+
+  const pressure = opponents.filter(
+    q => q.lastAction === "Raise" ||
+         q.lastAction === "All-in"
+  ).length;
+
+  const random = Math.random();
+
+  // Điều chỉnh độ mạnh theo số đối thủ
+  const adjustedEquity = equity / Math.sqrt(
+    Math.max(1, opponents.length)
+  );
+
+  // Không có ai cược: cân nhắc check hoặc bet
   if (toCall === 0) {
-    if (decision > 0.72 && p.stack > room.minRaise) {
-      return { action: "raise", amount: room.currentBet + room.minRaise };
+    if (adjustedEquity > 0.72 && stack > room.minRaise) {
+      const amount = Math.min(
+        stack + p.bet,
+        room.currentBet + Math.max(room.minRaise, Math.floor(pot * 0.65))
+      );
+
+      return { action: "raise", amount };
     }
+
+    // Bluff có chọn lọc
+    if (
+      room.board.length >= 3 &&
+      adjustedEquity > 0.35 &&
+      adjustedEquity < 0.55 &&
+      random < 0.16 &&
+      stack > room.minRaise
+    ) {
+      return {
+        action: "raise",
+        amount: room.currentBet + room.minRaise
+      };
+    }
+
     return { action: "check" };
   }
 
-  if (decision < potOdds + 0.12) {
+  // Bài yếu, cược lớn: ưu tiên bỏ
+  if (
+    adjustedEquity < potOdds + 0.08 &&
+    pressure > 0
+  ) {
     return { action: "fold" };
   }
 
-  if (decision > 0.78 && p.stack > toCall + room.minRaise) {
-    return { action: "raise", amount: room.currentBet + room.minRaise };
+  // Bài rất mạnh: tăng cược hoặc all-in
+  if (
+    equity > 0.88 &&
+    stack <= toCall * 2
+  ) {
+    return { action: "allin" };
   }
 
-  return { action: "call" };
-}
+  if (
+    adjustedEquity > potOdds + 0.28 &&
+    stack > toCall + room.minRaise &&
+    random < 0.65
+  ) {
+    const amount = Math.min(
+      stack + p.bet,
+      room.currentBet + Math.max(
+        room.minRaise,
+        Math.floor(pot * 0.7)
+      )
+    );
 
+    return { action: "raise", amount };
+  }
+
+  // Bài trung bình: cân nhắc theo pot odds
+  if (equity >= potOdds + 0.05) {
+    return { action: "call" };
+  }
+
+  // Semi-bluff hoặc bỏ bài
+  if (
+    room.board.length >= 3 &&
+    equity > 0.28 &&
+    random < 0.12 &&
+    stack > toCall
+  ) {
+    return { action: "call" };
+  }
+
+  return { action: "fold" };
+}
 function scheduleAI(room) {
   if (room.aiTimer) return;
 
@@ -233,7 +369,8 @@ function scheduleAI(room) {
     broadcast(room);
     scheduleAI(room);
   }, 1000 + Math.random() * 1200);
-} function snapshot(room,viewer) {
+}
+ function snapshot(room,viewer) {
   return {code:room.code,phase:room.phase,board:room.board.map(c=>c.code),pot:room.pot,currentBet:room.currentBet,minRaise:room.minRaise,turn:room.players[room.turn]?.id||null,dealer:room.players[room.dealer]?.id||null,message:room.message,handNo:room.handNo,
    players:room.players.map(p=>({id:p.id,name:p.name,stack:p.stack,bet:p.bet,folded:p.folded,allIn:p.allIn,out:p.out,lastAction:p.lastAction,cards:p.id===viewer.id?p.cards.map(c=>c.code):(room.phase==="result"&&!p.folded?p.cards.map(c=>c.code):null),connected:p.connected}))};
 } 
