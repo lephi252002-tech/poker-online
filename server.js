@@ -239,15 +239,35 @@ function scheduleAI(room) {
 } 
 function broadcast(room){room.players.forEach(p=>{if(p.socket) p.socket.emit("state",snapshot(room,p));});}
 
-io.on("connection",socket=>{
+function addAIPlayers(room) {
+  if (room.started) return;
+
+  const target = 4;
+
+  while (room.players.length < target) {
+    const number = room.players.filter(p => p.isAI).length + 1;
+    room.players.push(createAI("Poker AI " + number));
+  }
+
+  if (room.players.length >= 2) {
+    room.started = true;
+    resetHand(room);
+    room.message = "Đã thêm AI. Bắt đầu ván Poker!";
+  }
+
+  broadcast(room);
+} io.on("connection",socket=>{
   socket.on("join",({code,name})=>{
     code=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)||"TABLE1";
     name=String(name||"Player").trim().slice(0,16)||"Player";
     const room=getRoom(code);
     let p=room.players.find(x=>x.id===socket.id);
     if(!p){
-      if(room.started || room.players.length>=MAX_SEATS){socket.emit("errorMessage","Bàn đã bắt đầu hoặc đã đủ 6 người.");return;}
-      p={id:socket.id,name,stack:START_STACK,bet:0,total:0,cards:[],folded:false,allIn:false,out:false,lastAction:"",connected:true,socket};
+    if(room.players.length>=MAX_SEATS){
+  socket.emit("errorMessage","Bàn đã đủ 6 người.");
+  return;
+} 
+      p={id:socket.id,name,stack:START_STACK,bet:0,total:0,cards:[],folded:false,allIn:false,out: room.started && room.phase !== "waiting" && room.phase !== "result",,lastAction:"",connected:true,socket};
       room.players.push(p);
     } else {p.socket=socket;p.connected=true;}
     socket.join(code);socket.data.room=code;
