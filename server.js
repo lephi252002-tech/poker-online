@@ -172,7 +172,68 @@ function act(room,p,action,amount=0) {
   if(bettingComplete(room)){advance(room);}
   else room.turn=nextIndex(room,room.turn,q=>active(q)&&!q.allIn&&(!q.lastAction||q.bet<room.currentBet));
 }
-function snapshot(room,viewer) {
+function chooseAIAction(room, p) {
+  const toCall = Math.max(0, room.currentBet - p.bet);
+  const [a, b] = p.cards;
+
+  let strength = 0;
+
+  if (room.board.length >= 3) {
+    const hand = evaluate([...p.cards, ...room.board]);
+    strength = hand[0] / 8;
+  } else {
+    const high = Math.max(a.r, b.r);
+    const low = Math.min(a.r, b.r);
+
+    strength = high / 14 * 0.45;
+
+    if (a.r === b.r) strength += 0.4;
+    if (a.s === b.s) strength += 0.12;
+    if (high - low <= 2) strength += 0.08;
+    if (high === 14) strength += 0.08;
+  }
+
+  const potOdds = toCall / Math.max(1, room.pot + toCall);
+  const decision = strength + Math.random() * 0.12;
+
+  if (toCall === 0) {
+    if (decision > 0.72 && p.stack > room.minRaise) {
+      return { action: "raise", amount: room.currentBet + room.minRaise };
+    }
+    return { action: "check" };
+  }
+
+  if (decision < potOdds + 0.12) {
+    return { action: "fold" };
+  }
+
+  if (decision > 0.78 && p.stack > toCall + room.minRaise) {
+    return { action: "raise", amount: room.currentBet + room.minRaise };
+  }
+
+  return { action: "call" };
+}
+
+function scheduleAI(room) {
+  if (room.aiTimer) return;
+
+  const p = room.players[room.turn];
+
+  if (!p || !p.isAI || room.phase === "waiting" || room.phase === "result") {
+    return;
+  }
+
+  room.aiTimer = setTimeout(() => {
+    room.aiTimer = null;
+
+    if (room.players[room.turn] !== p || !active(p)) return;
+
+    const move = chooseAIAction(room, p);
+    act(room, p, move.action, move.amount);
+    broadcast(room);
+    scheduleAI(room);
+  }, 1000 + Math.random() * 1200);
+} function snapshot(room,viewer) {
   return {code:room.code,phase:room.phase,board:room.board.map(c=>c.code),pot:room.pot,currentBet:room.currentBet,minRaise:room.minRaise,turn:room.players[room.turn]?.id||null,dealer:room.players[room.dealer]?.id||null,message:room.message,handNo:room.handNo,
    players:room.players.map(p=>({id:p.id,name:p.name,stack:p.stack,bet:p.bet,folded:p.folded,allIn:p.allIn,out:p.out,lastAction:p.lastAction,cards:p.id===viewer.id?p.cards.map(c=>c.code):(room.phase==="result"&&!p.folded?p.cards.map(c=>c.code):null),connected:p.connected}))};
 } 
