@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-app.use(express.static("public"));
+app.use(express.static(__dirname));
 
 const PORT = process.env.PORT || 3000;
 const MAX_SEATS = 6, START_STACK = 1000, SMALL_BLIND = 10, BIG_BLIND = 20;
