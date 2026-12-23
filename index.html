@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07130f"><title>Poker Night — Texas Hold'em</title><link rel="stylesheet" href="style.css"><script src="/socket.io/socket.io.js"></script></head>
+<body><main class="app">
+<header><div class="brand"><span class="spade">♠</span><div><b>POKER NIGHT</b><small>TEXAS HOLD'EM · 6 MAX</small></div></div><div class="online"><i></i> ONLINE</div></header>
+<section id="lobby" class="lobby"><div class="hero"><div class="eyebrow">PRIVATE TABLE · VIRTUAL CHIPS</div><h1>Vào bàn.<br><em>Chơi hết mình.</em></h1><p>Texas Hold'em nhiều người chơi, tối ưu cho điện thoại.</p></div>
+<div class="join-card"><label>TÊN HIỂN THỊ</label><input id="name" maxlength="16" placeholder="Tên của mày" value="Player"><label>MÃ BÀN</label><input id="room" maxlength="8" placeholder="VD: HANOI6" value="HANOI6"><button id="join">VÀO BÀN <span>→</span></button><small>Tạo bàn mới hoặc nhập cùng mã bàn với bạn bè.</small></div>
+<div class="notice">Chỉ sử dụng chip ảo để giải trí. Không hỗ trợ nạp/rút tiền.</div></section>
+<section id="table" class="game hidden"><div class="table-top"><div><span class="muted">BÀN</span><b id="tableCode">HANOI6</b></div><div class="potbox"><span>POT</span><b id="pot">0</b><small>CHIP</small></div><div><span class="muted">VÁN</span><b id="handNo">0</b></div></div>
+<div class="felt"><div class="felt-mark">♠ <span>POKER NIGHT</span> ♠</div><div id="seats" class="seats"></div><div class="community"><div class="board-label">COMMUNITY CARDS</div><div id="board" class="cards"></div></div><div id="status" class="status">Đang chờ người chơi...</div></div>
+<div class="my-area"><div class="my-info"><span>BÀI CỦA MÀY</span><b id="myStack">1,000 CHIP</b></div><div id="myCards" class="cards my-cards"><div class="card back">♠</div><div class="card back">♠</div></div></div>
+<div class="controls"><div class="bet-row"><input id="raiseAmount" type="number" min="20" step="10" value="60"><button id="raise">RAISE</button></div><div class="action-row"><button class="fold" id="fold">FOLD</button><button class="call" id="call">CALL</button><button class="check" id="check">CHECK</button><button class="allin" id="allin">ALL-IN</button></div></div>
+<div class="bottom-note">Chip ảo · Không có giá trị quy đổi thành tiền</div></section>
+<div id="toast" class="toast"></div>
+</main><script src="client.js"></script></body></html>
